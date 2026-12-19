@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>물 정수 · 프라버블리 스톨른 공략</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+/* Layout: 상단 바 → 이동 탭 → 제목 → 01 시뮬레이터(입력 | 단계) → 02 등급 → 03 도구 → 04 희석 → 05 주의 → 하단 */
+:root{--o-heavy:var(--c8);--o-chem:var(--c6);--o-microbe:var(--c4);--o-organic:var(--c7);--o-phys:var(--c3);--o-mineral:var(--c2);--o-plastic:var(--c5);
+  --g-pure:var(--c1);--g-hq:var(--c2);--g-base:var(--c3);--g-ghost:var(--c8);--g-rust:var(--c5);--g-gutter:var(--c7)}
+.nights{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.nights span{font-family:var(--f-num);font-size:12px;padding:2px 7px;border-radius:4px;background:var(--field);color:var(--mute)}
+.nights span.hit{background:rgb(98 205 189 / .15);color:var(--up)}
+.alt{margin-top:12px;background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:10px 14px;font-size:14px}
+.alt b{display:block;color:var(--tag)}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
+.out .k{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.out .big{font-family:var(--f-num);font-size:22px;font-weight:700}
+.scan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><a class="brand" href="../index.html">프라버블리 스톨른 공략</a><nav class="pages" aria-label="페이지"><a href="../index.html">홈</a><a href="index.html" aria-current="page">물 정수</a><a href="../chem/index.html">화학 약품</a><a href="../security/index.html">수사와 체포</a><a href="../modules/index.html">모듈</a><a href="../aug/index.html">오그 구별</a></nav></div></header>
+<nav class="jump" aria-label="이 페이지 안 이동"><ol>
+  <li><a href="#sim">정수 시뮬레이터</a></li>
+  <li><a href="#grades">등급과 가격</a></li>
+  <li><a href="#tools">정수 도구</a></li>
+  <li><a href="#mix">희석 계산기</a></li>
+  <li><a href="#warn">주의할 점</a></li>
+</ol></nav>
+
+<main class="wrap">
+  <div class="head">
+    <h1>물 정수</h1>
+    <p>물의 출처와 순도, 가진 도구를 고르면 정수 순서와 단계별 순도를 계산합니다. 계산식은 게임 파일의 정수 규칙을 옮긴 것입니다.</p>
+  </div>
+
+  <section id="sim">
+    <h2><span class="no">01</span>정수 시뮬레이터</h2>
+    <p class="sub">출처마다 오염물 구성이 달라서 같은 순도라도 필요한 도구가 다릅니다. 아쿠아스캔이 있으면 오염물 수치를 직접 넣는 편이 가장 정확합니다.</p>
+    <div class="sim">
+      <form class="card sim-in" id="simForm" onsubmit="return false">
+        <h3>시작 상태</h3>
+        <fieldset>
+          <legend>물 출처</legend>
+          <div class="seg">
+            <label><input type="radio" name="src" value="rust" checked><span>녹물 수도꼭지</span></label>
+            <label><input type="radio" name="src" value="gutter"><span>하수 수도꼭지</span></label>
+            <label><input type="radio" name="src" value="bought"><span>사들인 물</span></label>
+            <label><input type="radio" name="src" value="scan"><span>아쿠아스캔 값</span></label>
+          </div>
+        </fieldset>
+        <div id="purBox">
+          <fieldset id="gradeSeg" hidden>
+            <legend>사들인 물 등급</legend>
+            <div class="seg">
+              <label><input type="radio" name="gq" value="99.2"><span>고품질</span></label>
+              <label><input type="radio" name="gq" value="98.2"><span>베이스워터</span></label>
+              <label><input type="radio" name="gq" value="96.4" checked><span>고스트워터</span></label>
+              <label><input type="radio" name="gq" value="90.8"><span>녹물</span></label>
+              <label><input type="radio" name="gq" value="80"><span>하수</span></label>
+            </div>
+          </fieldset>
+          <label class="f">순도 (%)<input id="sPur" type="number" inputmode="decimal" min="35" max="99.99" step="0.01" value="91"></label>
+          <p class="hint" id="purHint">녹물 수도꼭지는 매일 90.00~91.50% 사이로 정해집니다.</p>
+        </div>
+        <div id="scanBox" hidden>
+          <p class="hint" style="margin:0 0 8px">아쿠아스캔에 나온 오염물 농도(%)를 넣습니다. 빈칸은 0으로 계산합니다.</p>
+          <div class="scan">
+            <label class="f">중금속<input data-c="heavy" type="number" step="0.01" min="0" value="0.73"></label>
+            <label class="f">화학 오염물<input data-c="chem" type="number" step="0.01" min="0" value="2.7"></label>
+            <label class="f">미생물<input data-c="microbe" type="number" step="0.01" min="0" value="1.35"></label>
+            <label class="f">유기 폐기물<input data-c="organic" type="number" step="0.01" min="0" value="1.98"></label>
+            <label class="f">물리적 오염물<input data-c="phys" type="number" step="0.01" min="0" value="0.9"></label>
+            <label class="f">광물<input data-c="mineral" type="number" step="0.01" min="0" value="1.35"></label>
+            <label class="f">미세플라스틱<input data-c="plastic" type="number" step="0.01" min="0" value="0"></label>
+          </div>
+        </div>
+        <fieldset style="margin-top:14px">
+          <legend>양</legend>
+          <div class="seg">
+            <label><input type="radio" name="vol" value="750"><span>750ml</span></label>
+            <label><input type="radio" name="vol" value="2000"><span>2L</span></label>
+            <label><input type="radio" name="vol" value="3000"><span>3L</span></label>
+            <label><input type="radio" name="vol" value="6000" checked><span>6L</span></label>
+            <label><input type="radio" name="vol" value="20000"><span>20L</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>가진 도구</legend>
+          <label class="chk"><input type="checkbox" id="tUV" checked><span>UV 램프<small>미생물을 물로 바꿈</small></span></label>
+          <label class="chk"><input type="checkbox" id="tTab" checked><span>정수 알약<small>화학 오염물을 0.70%까지 줄이고 미생물 제거</small></span></label>
+          <label class="chk"><input type="checkbox" id="tFil" checked><span>물 피처 + 정수 필터<small>유기·물리·광물·미세플라스틱 제거</small></span></label>
+          <label class="chk"><input type="checkbox" id="tHyd" checked><span>HydraTech 휴대용 정수기<small>98% 미만인 물을 98.00%로</small></span></label>
+          <label class="chk"><input type="checkbox" id="tPur"><span>정수기<small>밤마다 오염물을 물로 바꿈</small></span></label>
+          <div class="fields" id="purMods" hidden style="margin-top:6px">
+            <label class="f">품질 보너스 (%)<input id="pQ" type="number" step="1" value="0"></label>
+            <label class="f">성능 보너스 (%)<input id="pP" type="number" step="1" value="0"></label>
+          </div>
+        </fieldset>
+        <fieldset style="margin:0">
+          <legend>목표</legend>
+          <div class="seg">
+            <label><input type="radio" name="goal" value="9900" checked><span>고품질 물</span></label>
+            <label><input type="radio" name="goal" value="9990"><span>순수한 물</span></label>
+          </div>
+        </fieldset>
+      </form>
+      <div id="simOut" aria-live="polite"><div class="card nojs" style="padding-top:16px"><b>계산 결과가 여기에 나옵니다.</b><p>결과는 자바스크립트로 계산합니다. 이 문구만 보이면 크롬이나 엣지에서 페이지를 열어 주세요.</p></div></div>
+    </div>
+    <p class="note">사들인 물과 수도꼭지 물은 게임이 출처별로 쓰는 오염물 비율로 가정합니다. 여러 물을 섞었거나 이미 처리한 물은 아쿠아스캔 값으로 계산해야 정확합니다.</p>
+  </section>
+
+  <section id="grades">
+    <h2><span class="no">02</span>등급과 가격</h2>
+    <p class="sub">순도는 전체 액체 중 물의 비율입니다. 검사 스트립과 아쿠아스캔은 소수 둘째 자리 아래를 버리고 보여 줍니다. 가격은 등급별 1L 기본가이며 손님 흥정에 따라 달라집니다.</p>
+    <div class="card" style="padding-top:4px"><div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>등급</th><th class="num">순도</th><th class="num">1L 기본가</th><th>만드는 방법</th></tr></thead>
+      <tbody>
+        <tr><td><i class="sw" style="--c:var(--g-pure)"></i><b>순수한 물</b><span class="en">Pure Water</span></td><td class="num">99.90% 이상</td><td class="num">200c</td><td>품질 보너스 100% 이상인 정수기, 증발기 증류</td></tr>
+        <tr><td><i class="sw" style="--c:var(--g-hq)"></i><b>고품질 물</b><span class="en">High-Quality Water</span></td><td class="num">99.00~99.89%</td><td class="num">100c</td><td>정수기, 또는 순도 높은 물과 희석</td></tr>
+        <tr><td><i class="sw" style="--c:var(--g-base)"></i><b>베이스워터</b><span class="en">Basewater</span></td><td class="num">98.00~98.99%</td><td class="num">40c</td><td>HydraTech 휴대용 정수기</td></tr>
+        <tr><td><i class="sw" style="--c:var(--g-ghost)"></i><b>고스트워터</b><span class="en">Ghostwater</span></td><td class="num">96.00~97.99%</td><td class="num">27c</td><td>녹물에 알약과 필터</td></tr>
+        <tr><td><i class="sw" style="--c:var(--g-rust)"></i><b>녹물</b><span class="en">Rustwater</span></td><td class="num">90.00~95.99%</td><td class="num">20c</td><td>녹물 수도꼭지</td></tr>
+        <tr><td><i class="sw" style="--c:var(--g-gutter)"></i><b>하수</b><span class="en">Gutterflow</span></td><td class="num">90% 미만</td><td class="num">10c</td><td>하수 수도꼭지</td></tr>
+      </tbody>
+    </table></div></div>
+  </section>
+
+  <section id="tools">
+    <h2><span class="no">03</span>정수 도구</h2>
+    <p class="sub">필터는 입자가 큰 오염물만 거르고, 미생물·화학 오염물·중금속은 그대로 통과시킵니다. 이 셋은 UV 램프, 알약, 정수기로 줄입니다.</p>
+    <div class="grid3">
+      <div class="card"><h3>정수 필터 <small>Water Filter</small></h3>
+        <p>물 피처(3L)에 끼우고 물을 부으면 걸러집니다. 한 번 거를 때 각 오염물이 원래 양의 0.16%(미세플라스틱은 0.2%)만 남습니다. 내구도 400.</p>
+        <div class="tags"><span>유기 폐기물</span><span>물리적 오염물</span><span>광물</span><span>미세플라스틱</span><span class="no">미생물</span><span class="no">화학</span><span class="no">중금속</span></div>
+      </div>
+      <div class="card"><h3>정수 알약 <small>Water Purification Tablet</small></h3>
+        <p>알약 한 개에 염소 15ml가 들어 있습니다. 화학 오염물을 전체의 0.70%까지 먼저 줄이고, 남은 힘으로 미생물을 없앱니다. 한 알로 최대 76.5ml를 처리합니다.</p>
+        <div class="tags"><span>화학 (0.70%까지)</span><span>미생물</span></div>
+      </div>
+      <div class="card"><h3>UV 램프 <small>UV Lamp</small></h3>
+        <p>물 용기에 대고 쓰면 미생물이 전부 물로 바뀌어 양이 줄지 않습니다. 횟수 제한이 없습니다.</p>
+        <div class="tags"><span>미생물 → 물</span></div>
+      </div>
+      <div class="card"><h3>HydraTech 휴대용 정수기 <small>Portable Water Purifier</small></h3>
+        <p>98% 미만인 물을 98.00%로 맞춥니다. 필터로 걸러지는 오염물과 미생물부터 물로 바꾸고, 모자라면 화학·중금속을 줄입니다. 100ml마다 충전 1을 씁니다(최대 300).</p>
+        <div class="tags"><span>모든 오염물 → 물 (98%까지)</span></div>
+      </div>
+      <div class="card"><h3>정수기 <small>Water Purifier</small></h3>
+        <p>배터리를 꽂고 용기를 넣어 두면 밤마다 오염물을 물로 바꿉니다. 큰 입자부터 지우고 광물, 중금속, 화학 오염물을 마지막에 지웁니다. 물이 더러울수록 한 밤에 많이 지웁니다.</p>
+        <div class="tags"><span>모든 오염물 → 물</span></div>
+      </div>
+      <div class="card"><h3>가열판 <small>Heating Plate</small></h3>
+        <p>70°C부터 미생물이 줄기 시작해 100°C에서 모두 사라집니다. 80°C 이상이면 유기 폐기물이 물리적 오염물로 바뀌고, 100°C를 넘으면 물이 끓어 날아갑니다.</p>
+        <div class="tags"><span>미생물</span><span>유기 폐기물 → 물리적 오염물</span></div>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="card"><h3>정수기 품질 보너스와 최대 순도</h3>
+        <table class="tbl"><thead><tr><th>품질 보너스</th><th class="num">최대 순도</th></tr></thead><tbody>
+          <tr><td>15% 미만</td><td class="num">99.01%</td></tr><tr><td>15%</td><td class="num">99.16%</td></tr><tr><td>25%</td><td class="num">99.36%</td></tr><tr><td>50%</td><td class="num">99.65%</td></tr><tr><td>75%</td><td class="num">99.80%</td></tr><tr class="hit"><td>100%</td><td class="num">99.90% · 순수한 물</td></tr><tr><td>200%</td><td class="num">100%</td></tr>
+        </tbody></table>
+      </div>
+      <div class="card"><h3>정수기 한 밤 처리량</h3>
+        <p>(물 양 × 0.3% + 25ml) × (오염 보너스 + 성능 보너스) × 1.25로 계산합니다. 물 양은 10L까지만 셉니다.</p>
+        <table class="tbl"><thead><tr><th>현재 순도</th><th class="num">오염 보너스</th></tr></thead><tbody>
+          <tr><td>98% 이상</td><td class="num">×1</td></tr><tr><td>94%</td><td class="num">×2</td></tr><tr><td>88.5%</td><td class="num">×5</td></tr><tr><td>80%</td><td class="num">×10</td></tr><tr><td>62.5%</td><td class="num">×15</td></tr><tr><td>37.5% 이하</td><td class="num">×20</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section id="mix">
+    <h2><span class="no">04</span>희석 계산기</h2>
+    <p class="sub">두 물을 섞으면 순도는 양에 비례한 평균이 됩니다. 99.50% 1L와 98.50% 1L를 섞으면 99.00% 2L로 고품질이 유지됩니다.</p>
+    <div class="grid2">
+      <div class="card"><h3>섞은 결과</h3>
+        <div class="fields">
+          <label class="f">물 A 양 (ml)<input id="aV" type="number" inputmode="decimal" min="0" step="50" value="2000"></label>
+          <label class="f">물 A 순도 (%)<input id="aP" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="99.4"></label>
+          <label class="f">물 B 양 (ml)<input id="bV" type="number" inputmode="decimal" min="0" step="50" value="450"></label>
+          <label class="f">물 B 순도 (%)<input id="bP" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="97.4"></label>
+        </div>
+        <div class="out" aria-live="polite">
+          <div><span class="k">섞은 양</span><span class="big" id="mV">–</span></div>
+          <div><span class="k">순도</span><span class="big" id="mP">–</span></div>
+          <div><span class="k">등급</span><span class="big" id="mG" style="font-family:var(--f-body);font-size:17px">–</span></div>
+          <div><span class="k">기본가</span><span class="big" id="mC">–</span></div>
+        </div>
+        <p class="note" id="mNote"></p>
+      </div>
+      <div class="card"><h3>최대로 섞을 수 있는 양</h3>
+        <div class="fields">
+          <label class="f">좋은 물 양 (ml)<input id="xV" type="number" inputmode="decimal" min="0" step="50" value="1000"></label>
+          <label class="f">좋은 물 순도 (%)<input id="xP" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="100"></label>
+          <label class="f">섞을 물 순도 (%)<input id="yP" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="98"></label>
+          <label class="f">목표 순도 (%)<input id="tG" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="99"></label>
+        </div>
+        <div class="out" aria-live="polite">
+          <div><span class="k">섞을 수 있는 양</span><span class="big" id="rV">–</span></div>
+          <div><span class="k">50ml 단위</span><span class="big" id="rV50">–</span></div>
+          <div><span class="k">완성되는 양</span><span class="big" id="rT">–</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="warn">
+    <h2><span class="no">05</span>주의할 점</h2>
+    <ul class="tips">
+      <li><b>필터는 미생물·화학 오염물·중금속을 거르지 못합니다.</b><span>필터만 여러 번 거쳐도 녹물은 96~97%대에서 멈춥니다. 고품질로 올리려면 정수기나 희석이 필요합니다.</span></li>
+      <li><b>정수 알약은 화학 오염물을 0.70% 아래로 줄이지 못합니다.</b><span>그 아래는 미생물만 줄어듭니다. 미생물은 UV 램프가 물의 양을 줄이지 않아 더 유리합니다.</span></li>
+      <li><b>HydraTech 휴대용 정수기는 98.00%에서 멈춥니다.</b><span>이미 98% 이상인 물에는 효과가 없습니다. 녹물을 베이스워터로 만드는 데 씁니다.</span></li>
+      <li><b>정수기에 넣기 전에 알약과 필터를 먼저 거치세요.</b><span>정수기는 큰 입자부터 지우기 때문에, 필터로 거를 수 있는 오염물을 미리 없애면 밤 수가 크게 줄어듭니다.</span></li>
+      <li><b>순수한 물 경계에서는 반올림을 확인하세요.</b><span>정수기는 정확히 99.90%에서 멈추므로 양에 따라 99.89%(고품질)로 보일 수 있습니다. 순도 높은 물을 조금 섞으면 넘어갑니다.</span></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>게임 파일(Probably Stolen, 2026년 11월 29일 빌드)에서 확인한 규칙으로 계산합니다. 게임이 업데이트되면 값이 달라질 수 있습니다.</p>
+  <p>비공식 팬 도구이며, 개발사 Questing Goose Studio와 퍼블리셔 tinyBuild와 관계가 없습니다.</p>
+</footer>
+
+<script src="../assets/site.js"></script>
+<script>
+/* ===== 게임 규칙 (단위 µl) ===== */
+const C = { // id: [이름, 색, 필터 최소 비율, 내구도 1회당 제거량, 1회 내구도]
+  heavy:['중금속','--o-heavy'], chem:['화학 오염물','--o-chem'], microbe:['미생물','--o-microbe'],
+  organic:['유기 폐기물','--o-organic',0.0016,1000,1], phys:['물리적 오염물','--o-phys',0.0016,1500,2],
+  mineral:['광물','--o-mineral',0.0016,2000,1], plastic:['미세플라스틱','--o-plastic',0.002,1500,2],
+};
+const KEYS=Object.keys(C), FILTERABLE=['organic','phys','mineral','plastic'];
+const DIST={ // 출처별 오염물 비율
+  water:{organic:.2,microbe:.15,phys:.1,chem:.3,mineral:.15,heavy:.1},
+  base:{organic:.2,microbe:.1,phys:.1,chem:.3,mineral:.15,heavy:.15},
+  rust:{organic:.22,microbe:.15,phys:.1,chem:.3,mineral:.15,heavy:.08},
+  gutter:{organic:.299,microbe:.15,phys:.1,chem:.3,mineral:.15,heavy:.001},
+};
+const PURI_ORDER=[['phys'],['microbe'],['organic'],['plastic'],['mineral'],['heavy'],['chem']];
+const GRADES=[{min:9990,n:'순수한 물',c:'--g-pure',p:200},{min:9900,n:'고품질 물',c:'--g-hq',p:100},{min:9800,n:'베이스워터',c:'--g-base',p:40},{min:9600,n:'고스트워터',c:'--g-ghost',p:27},{min:9000,n:'녹물',c:'--g-rust',p:20},{min:-1,n:'하수',c:'--g-gutter',p:10}];
+const tot=s=>s.water+KEYS.reduce((a,k)=>a+s[k],0);
+const contam=s=>KEYS.reduce((a,k)=>a+s[k],0);
+const purity=s=>{const t=tot(s);return t>0?Math.floor(s.water*10000/t):0};
+const gradeOf=bp=>GRADES.find(g=>bp>=g.min);
+const clone=s=>({...s});
+
+function makeWater(volMl,purPct,dist){
+  const V=Math.round(volMl*1000),w=Math.ceil(V*purPct/100),rest=V-w,s={water:w};
+  KEYS.forEach(k=>s[k]=0); let sum=0;
+  for(const k in dist){s[k]=Math.floor(rest*dist[k]);sum+=s[k]}
+  s.organic+=rest-sum; return s;
+}
+function uv(s){s.water+=s.microbe;s.microbe=0}
+function tablet(s){ // 염소 15ml 한 알
+  let budget=76500; const t=tot(s)+15000, target=Math.floor(t*0.007);
+  const dc=s.chem>target?Math.min(s.chem-target,budget):0; s.chem-=dc; budget-=dc;
+  const dm=Math.min(s.microbe,budget); s.microbe-=dm; return dc+dm;
+}
+function tabletsNeeded(s,useUV){
+  const t=tot(s)+15000, ex=Math.max(0,s.chem-Math.floor(t*0.007)), m=useUV?0:s.microbe;
+  return Math.min(40,Math.ceil((ex+m)/76500));
+}
+function filter(s){
+  let dur=0;
+  for(const k of FILTERABLE){
+    const [, ,minP,volR,du]=C[k], orig=s[k]; if(orig<=0) continue;
+    const floor=Math.floor(orig*minP); let a=orig;
+    while(a>floor){dur+=du;a-=volR}
+    s[k]=Math.min(Math.max(a,floor),orig);
+  }
+  return dur;
+}
+function hydra(s){ // 98.00%로 맞춤
+  const T=tot(s), target=Math.ceil(T*9800/10000); if(s.water>=target) return 0;
+  const need=target-s.water, others=['microbe','organic','phys','mineral','plastic'], hard=['chem','heavy'];
+  const so=others.reduce((a,k)=>a+s[k],0), sh=hard.reduce((a,k)=>a+s[k],0);
+  const shrink=(ks,cur,to)=>{let n=0;ks.forEach(k=>{if(s[k]>0){s[k]=Math.floor(s[k]*to/cur);n+=s[k]}});return n};
+  let nc; if(so>=need) nc=shrink(others,so,so-need)+sh; else {shrink(others,so,0); nc=sh>0?shrink(hard,sh,sh-(need-so)):0}
+  s.water=T-nc; return Math.ceil(T/100000);
+}
+function dirtBonus(bp){
+  const cv=[[9800,1],[9400,2],[8850,5],[8000,10],[6250,15],[3750,20]];
+  if(bp>=cv[0][0]) return 1;
+  for(let i=1;i<cv.length;i++){if(bp>=cv[i][0]){const [p0,b0]=cv[i-1],[p1,b1]=cv[i];return b0+(p0-bp)/(p0-p1)*(b1-b0)}}
+  return 20;
+}
+const purityMult=q=>q>=200?0:q>=100?.1:q>=75?.2:q>=50?.35:q>=25?.65:q>=15?.85:1;
+const capOf=q=>10000-Math.round(99*purityMult(q));
+function purifierNight(s,q,perf){
+  const T=tot(s); let mult=dirtBonus(purity(s))+perf/100; if(mult<0) mult=0; mult*=1.25;
+  const budget=Math.floor((Math.floor(Math.min(T,10000000)*3/1000)+25000)*mult);
+  const keep=Math.floor(T*(10000-capOf(q))/10000);
+  let left=Math.min(budget,T-s.water-keep); if(left<=0) return 0; let removed=0;
+  for(const grp of PURI_ORDER){if(left<=0)break;for(const k of grp){const r=Math.min(s[k],left);s[k]-=r;left-=r;removed+=r}}
+  s.water+=removed; return removed;
+}
+
+/* ===== 경로 계산 ===== */
+function plan(start,tools,goal){
+  const steps=[]; let s=clone(start); const reached=()=>purity(s)>=goal;
+  const push=o=>steps.push({...o,state:clone(s)});
+  if(!reached()&&tools.uv&&s.microbe>0){uv(s);push({t:'UV 램프 쓰기',d:'물 용기에 UV 램프를 대고 씁니다. 미생물이 모두 물로 바뀌어 양이 줄지 않습니다.'})}
+  if(!reached()&&tools.tab){
+    const n=tabletsNeeded(s,tools.uv);
+    if(n>0){for(let i=0;i<n;i++)tablet(s);push({t:'정수 알약 넣기',a:`${n}알`,d:s.microbe>0||!tools.uv?'화학 오염물을 0.70%까지 낮추고 남은 힘으로 미생물을 없앱니다.':'화학 오염물을 0.70%까지 낮춥니다.',use:'용기에 15ml 정도 빈 공간을 두고 한 알씩 넣는 편이 효율이 좋습니다.'})}
+  }
+  if(!reached()&&tools.fil&&FILTERABLE.some(k=>s[k]>0)){
+    const V=tot(s)/1000, d=filter(s), pours=Math.ceil(V/3000);
+    push({t:'필터로 거르기',a:`내구도 ${d.toLocaleString()}`,d:`물 피처에 정수 필터를 끼우고 물을 부은 뒤 다른 용기로 옮깁니다.${pours>1?` 피처가 3L라 ${pours}번에 나눠 붓습니다.`:''}`,use:d>400?`필터 하나의 내구도가 400이라 ${Math.ceil(d/400)}개가 필요합니다.`:''});
+  }
+  if(!reached()&&tools.hyd&&purity(s)<9800){
+    const ch=hydra(s); push({t:'HydraTech 휴대용 정수기 쓰기',a:`충전 ${ch}`,d:'98% 미만인 물을 98.00%로 맞춥니다. 양은 줄지 않습니다.',use:ch>300?'충전이 최대 300이라 나눠 써야 합니다.':''});
+    if(!reached()&&tools.fil&&FILTERABLE.some(k=>s[k]>1000)){const d=filter(s);push({t:'한 번 더 거르기',a:`내구도 ${d.toLocaleString()}`,d:'HydraTech를 거친 뒤 남은, 필터로 걸러지는 오염물을 정리합니다.'})}
+  }
+  if(!reached()&&tools.pur){
+    const nights=[]; let n=0;
+    while(!reached()&&n<40){const r=purifierNight(s,tools.q,tools.perf);if(r<=0)break;n++;nights.push(purity(s))}
+    if(n>0) push({t:'정수기에 두기',a:`${n}밤`,d:`배터리를 꽂은 정수기에 용기를 넣고 ${n}밤 기다립니다.${reached()?'':' 최대 순도에 닿아 더 오르지 않습니다.'}`,use:`배터리 전력 ${n*4} (밤마다 4)`,nights});
+  }
+  return {steps,end:s,ok:reached()};
+}
+function bottleneck(s,goal,tools){
+  const T=tot(s), pct=k=>s[k]/T*100, need=(10000-goal)/100;
+  const hard=pct('chem')+pct('heavy'), mic=pct('microbe'), fil=FILTERABLE.reduce((a,k)=>a+pct(k),0), out=[];
+  if(tools.pur&&capOf(tools.q)<goal) return [`정수기 품질 보너스 ${tools.q}%의 최대 순도는 ${fmtPct(capOf(tools.q))}입니다. 순수한 물을 만들려면 품질 보너스가 100% 이상이어야 합니다.`];
+  if(mic>0.01) out.push(`미생물 ${mic.toFixed(2)}%가 남아 있어 UV 램프나 정수 알약이 필요합니다.`);
+  if(fil>0.05) out.push(`필터로 걸러지는 오염물이 ${fil.toFixed(2)}% 남아 있어 필터가 필요합니다.`);
+  if(hard>=need) out.push(`필터로 못 거르는 화학 오염물과 중금속이 합쳐 ${hard.toFixed(2)}%입니다. 목표(${need.toFixed(2)}% 미만)에 닿으려면 정수기가 필요합니다.`);
+  return out;
+}
+
+/* ===== 화면 ===== */
+const $=id=>document.getElementById(id);
+const val=n=>document.querySelector(`input[name="${n}"]:checked`)?.value;
+const fmtPct=bp=>(bp/100).toFixed(2)+'%';
+const fmtMl=ul=>Math.round(ul/1000).toLocaleString()+'ml';
+function barHTML(s){
+  const T=tot(s), ct=contam(s); if(ct<=0) return '<div class="bar"></div>';
+  return '<div class="bar" aria-hidden="true">'+KEYS.filter(k=>s[k]>0).map(k=>`<span style="width:${s[k]/ct*100}%;background:var(${C[k][1]})"></span>`).join('')+'</div>';
+}
+function compText(s){const T=tot(s);return KEYS.filter(k=>s[k]/T>=0.00005).map(k=>`${C[k][0]} ${(s[k]/T*100).toFixed(2)}%`).join(' · ')||'오염물 없음'}
+function stepHTML(st,isStart){
+  const bp=purity(st.state), g=gradeOf(bp);
+  return `<li class="${isStart?'start':''}"><div class="step">
+    <div class="step-t"><b>${st.t}${st.a?` <span class="amt">${st.a}</span>`:''}</b><span class="pill" style="--c:var(${g.c})"><i></i>${fmtPct(bp)} ${g.n}</span></div>
+    ${st.d?`<p>${st.d}</p>`:''}
+    ${st.nights?`<div class="nights">${st.nights.map((p,j)=>`<span class="${j===st.nights.length-1&&p>=st.goal?'hit':''}">${j+1}밤 ${fmtPct(p)}</span>`).join('')}</div>`:''}
+    ${barHTML(st.state)}<span class="comp">${fmtMl(tot(st.state))} · ${compText(st.state)}</span>
+    ${st.use?`<span class="use">${st.use}</span>`:''}
+  </div></li>`;
+}
+function readStart(){
+  const src=val('src'), vol=+val('vol');
+  if(src==='scan'){
+    const V=Math.round(vol*1000), s={water:0}; let c=0;
+    document.querySelectorAll('#scanBox input').forEach(inp=>{const p=Math.max(0,parseFloat(inp.value)||0);s[inp.dataset.c]=Math.floor(V*p/100);c+=s[inp.dataset.c]});
+    s.water=Math.max(0,V-c); return s;
+  }
+  let p=parseFloat($('sPur').value); if(!Number.isFinite(p)) return null; p=Math.min(99.99,Math.max(35,p));
+  let dist; if(src==='rust') dist=DIST.rust; else if(src==='gutter') dist=DIST.gutter;
+  else dist=p>=96&&p<98||p>=99?DIST.water:p>=98?DIST.base:p>=90?DIST.rust:DIST.gutter;
+  return makeWater(vol,p,dist);
+}
+function render(){
+  const start=readStart(), out=$('simOut');
+  if(!start){out.innerHTML='<div class="res-head fail"><span class="k">입력 확인</span><b class="t">순도를 숫자로 넣어 주세요.</b></div>';return}
+  const goal=+val('goal'), tools={uv:$('tUV').checked,tab:$('tTab').checked,fil:$('tFil').checked,hyd:$('tHyd').checked,pur:$('tPur').checked,q:parseFloat($('pQ').value)||0,perf:parseFloat($('pP').value)||0};
+  const r=plan(start,tools,goal); r.steps.forEach(st=>st.goal=goal);
+  const endBp=purity(r.end), endG=gradeOf(endBp), goalName=goal>=9990?'순수한 물':'고품질 물', startBp=purity(start);
+  let head;
+  if(startBp>=goal) head=`<div class="res-head"><span class="k">처리 필요 없음</span><b class="t">이미 ${gradeOf(startBp).n}입니다</b><p>순도 ${fmtPct(startBp)}로 목표 등급 이상입니다.</p></div>`;
+  else if(r.ok){
+    const nights=r.steps.find(x=>x.nights)?.nights.length||0;
+    head=`<div class="res-head"><span class="k">목표 도달</span><b class="t">${fmtMl(tot(r.end))} ${endG.n} (${fmtPct(endBp)})</b><p>${r.steps.length}단계${nights?`, 정수기 ${nights}밤이면`:'로 당일에'} 끝납니다.</p>
+      <div class="meta"><span>시작 순도 <b>${fmtPct(startBp)}</b></span><span>양 <b>${fmtMl(tot(start))} → ${fmtMl(tot(r.end))}</b></span><span>기본가 <b>${Math.round(tot(start)/1e6*gradeOf(startBp).p)}c → ${Math.round(tot(r.end)/1e6*endG.p)}c</b></span></div></div>`;
+  } else head=`<div class="res-head fail"><span class="k">${goalName}까지 못 감</span><b class="t">${endG.n} ${fmtPct(endBp)}에서 멈춤</b><p>${bottleneck(r.end,goal,tools).join(' ')||'가진 도구로는 더 올릴 수 없습니다.'}</p></div>`;
+  let alt='';
+  if(!r.ok&&startBp<goal){
+    const r2=plan(start,{uv:true,tab:true,fil:true,hyd:true,pur:true,q:goal>=9990?Math.max(100,tools.q):tools.q,perf:tools.perf},goal);
+    if(r2.ok){const n=r2.steps.find(x=>x.nights)?.nights.length||0;alt=`<div class="alt"><b>도구를 모두 갖춘 경우</b>${n?`정수기${goal>=9990?'(품질 보너스 100% 이상)':''}에 ${n}밤 두면`:'당일에'} ${goalName}이 됩니다.${endBp>=9800&&goal===9900?` 지금 물(${fmtPct(endBp)})은 순도 높은 물과 <a href="#mix">희석</a>해 고품질로 만들 수도 있습니다.`:''}</div>`}
+  }
+  out.innerHTML=head+`<ol class="flow">${stepHTML({t:'시작',state:start},true)}${r.steps.map(st=>stepHTML(st,false)).join('')}</ol>`+alt+
+    `<div class="legend">${KEYS.map(k=>`<span style="--c:var(${C[k][1]})"><i></i>${C[k][0]}</span>`).join('')}</div>`;
+}
+function syncSrc(){
+  const src=val('src');
+  $('scanBox').hidden=src!=='scan'; $('purBox').hidden=src==='scan'; $('gradeSeg').hidden=src!=='bought';
+  const p=$('sPur');
+  if(src==='rust'){p.value=91;$('purHint').textContent='녹물 수도꼭지는 매일 90.00~91.50% 사이로 정해집니다.'}
+  if(src==='gutter'){p.value=85;$('purHint').textContent='하수 수도꼭지는 매일 80.00~89.99% 사이로 정해집니다.'}
+  if(src==='bought'){p.value=val('gq');$('purHint').textContent='검사 스트립으로 잰 값을 넣으면 정확합니다. 사들인 물은 대개 등급 하한 근처입니다.'}
+}
+document.querySelectorAll('input[name="src"]').forEach(r=>r.addEventListener('change',()=>{syncSrc();render()}));
+document.querySelectorAll('input[name="gq"]').forEach(r=>r.addEventListener('change',()=>{$('sPur').value=r.value;render()}));
+$('tPur').addEventListener('change',()=>{$('purMods').hidden=!$('tPur').checked});
+$('simForm').addEventListener('input',render); $('simForm').addEventListener('change',render);
+syncSrc(); render();
+
+/* ===== 희석 ===== */
+const gradePct=p=>gradeOf(Math.floor(p*100+1e-6));
+const v=id=>parseFloat($(id).value);
+const fmt=(n,d=0)=>n.toLocaleString('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d});
+function mix(){
+  const a=v('aV'),ap=v('aP'),b=v('bV'),bp=v('bP');
+  if(![a,ap,b,bp].every(Number.isFinite)||a<0||b<0||a+b<=0){['mV','mP','mC','mG'].forEach(i=>$(i).textContent='–');$('mNote').textContent='';return}
+  const t=a+b,p=(a*ap+b*bp)/t,g=gradePct(p);
+  $('mV').textContent=fmt(t)+'ml'; $('mP').textContent=fmt(Math.floor(p*100)/100,2)+'%';
+  $('mG').innerHTML=`<i class="sw" style="--c:var(${g.c})"></i>${g.n}`; $('mC').textContent=fmt(Math.round(t/1000*g.p))+'c';
+  const next=GRADES[GRADES.indexOf(g)-1];
+  $('mNote').textContent=next?`${next.n}까지 ${fmt(next.min/100-p,2)}%p 모자랍니다.`:'최고 등급입니다.';
+}
+function maxMix(){
+  const x=v('xV'),xp=v('xP'),yp=v('yP'),t=v('tG');
+  const out=(a,b,c)=>{$('rV').textContent=a;$('rV50').textContent=b;$('rT').textContent=c};
+  if(![x,xp,yp,t].every(Number.isFinite)||x<=0){out('–','–','–');return}
+  if(xp<t){out('불가','–','좋은 물이 목표보다 낮음');return}
+  if(yp>=t){out('제한 없음','–','–');return}
+  const y=x*(xp-t)/(t-yp),y50=Math.floor(y/50)*50; out(fmt(y)+'ml',fmt(y50)+'ml',fmt(x+y50)+'ml');
+}
+['aV','aP','bV','bP'].forEach(i=>$(i).addEventListener('input',mix));
+['xV','xP','yP','tG'].forEach(i=>$(i).addEventListener('input',maxMix));
+mix(); maxMix();
+</script>
+</body>
+</html>
