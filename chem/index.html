@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>화학 약품 · 프라버블리 스톨른 공략</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+/* Layout: 상단 바 → 이동 탭 → 제목 → 01 시뮬레이터(입력 | 단계) → 02 레시피 → 03 장비 → 04 등급 → 05 재료 → 06 불순물 → 07 카르텔 → 08 주의 → 하단 */
+:root{
+  --l-act:var(--up); --l-mush:#8c7fa0; --l-plant:#7a5a48; --l-debris:#5f566b; --l-alc:#7d9fc9; --l-water:#4f6f9a; --l-lipo:#d48bb0;
+  --l-protein:#c9a24f; --l-fat:#e0c27a; --l-acid:#e8655a; --l-red:#f0965a; --l-meth:#b26b4e; --l-stab:#9a8a5c;
+  --l-phys:#a698aa; --l-mineral:#4f8f89; --l-microbe:#8fb86a; --l-chem:#c05a8a; --l-heavy:#6b5f7a;
+  --gr-lab:var(--up); --gr-pharma:#4f8f89; --gr-near:#7d9fc9; --gr-street:#a698aa; --gr-cut:#c9a24f; --gr-junk:#f0965a; --gr-starch:#e8655a;
+}
+.rtabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:14px}
+.rtabs label{position:relative}
+.rtabs input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.rtabs span{display:block;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;height:100%}
+.rtabs span b{display:block;font-size:15px}
+.rtabs span small{display:block;color:var(--mute);font-size:12px}
+.rtabs input:checked+span{border-color:var(--tag);background:rgb(240 150 90 / .1)}
+.rtabs input:checked+span b{color:var(--tag)}
+.rtabs input:focus-visible+span{outline:2px solid var(--tag);outline-offset:2px}
+.caps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.big-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 16px;margin-top:10px}
+.big-res div span{display:block;font-size:12px;color:var(--mute)}
+.big-res div b{font-family:var(--f-num);font-size:20px}
+.warnbox{margin-top:10px;padding:8px 12px;border-radius:6px;background:rgb(232 101 90 / .12);color:#f3b1aa;font-size:13.5px}
+.recipe dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:14px}
+.recipe dt{color:var(--mute)}
+.recipe dd{margin:0}
+.recipe ol{margin:0;padding-left:20px;font-size:14px}
+.recipe ol li{margin:2px 0}
+.price{font-family:var(--f-num);color:var(--tag)}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><a class="brand" href="../index.html">프라버블리 스톨른 공략</a><nav class="pages" aria-label="페이지"><a href="../index.html">홈</a><a href="../water/index.html">물 정수</a><a href="index.html" aria-current="page">화학 약품</a><a href="../security/index.html">수사와 체포</a><a href="../modules/index.html">모듈</a><a href="../aug/index.html">오그 구별</a></nav></div></header>
+<nav class="jump" aria-label="이 페이지 안 이동"><ol>
+  <li><a href="#sim">제조 시뮬레이터</a></li>
+  <li><a href="#recipes">약품별 레시피</a></li>
+  <li><a href="#machines">화학 장비</a></li>
+  <li><a href="#grades">순도 등급과 가격</a></li>
+  <li><a href="#supplies">재료와 시약</a></li>
+  <li><a href="#clean">남은 불순물 처리</a></li>
+  <li><a href="#cartel">카르텔 납품</a></li>
+  <li><a href="#warn">주의할 점</a></li>
+</ol></nav>
+
+<main class="wrap">
+  <div class="head">
+    <h1>화학 약품</h1>
+    <p>만들 약품과 재료 양, 장비의 화학 모듈 수를 고르면 넣을 시약 양과 단계별 성분, 완성품 개수와 순도를 계산합니다. 반응식은 게임 파일에서 옮겼습니다.</p>
+  </div>
+
+  <section id="sim">
+    <h2><span class="no">01</span>제조 시뮬레이터</h2>
+    <p class="sub">게임 안 반응을 1초 단위로 그대로 돌려서 계산합니다. 시약 병에는 2~8%의 불순물이 무작위로 섞여 있어, 그 비율은 직접 고를 수 있게 했습니다.</p>
+    <form id="f" onsubmit="return false">
+      <div class="rtabs" role="radiogroup" aria-label="만들 약품">
+        <label><input type="radio" name="r" value="dream" checked><span><b>드림더스트</b><small>드림캡 · 2ml · 18c</small></span></label>
+        <label><input type="radio" name="r" value="night"><span><b>나이트메어더스트</b><small>나이트메어캡 · 4ml · 36c</small></span></label>
+        <label><input type="radio" name="r" value="caff"><span><b>카페인 알약</b><small>커피콩 · 5ml · 10c</small></span></label>
+        <label><input type="radio" name="r" value="phanta"><span><b>판타 알약</b><small>N-메틸올 베이스 · 0.5ml · 12c</small></span></label>
+        <label><input type="radio" name="r" value="nomore"><span><b>노모어 주사기</b><small>드림캡 추출물 · 4ml · 50c</small></span></label>
+      </div>
+      <div class="sim">
+        <div class="card sim-in">
+          <h3>재료와 장비</h3>
+          <fieldset data-r="dream night nomore">
+            <legend>입력 방식</legend>
+            <div class="seg">
+              <label><input type="radio" name="inp" value="cap" checked><span>캡 개수</span></label>
+              <label><input type="radio" name="inp" value="vol"><span>블렌더 결과물 용량</span></label>
+            </div>
+          </fieldset>
+          <div data-r="dream night nomore" data-inp="vol">
+            <label class="f">블렌더 결과물 용량 (ml)<input id="bV" type="number" min="0" step="0.1" value="80"></label>
+            <p class="hint" style="margin-top:2px">갈아 둔 머시가 담긴 용기의 용량입니다. 블렌더 손실은 이미 빠진 것으로 계산합니다.</p>
+          </div>
+          <div data-r="dream nomore" data-inp="cap">
+            <span class="lb">드림캡 개수</span>
+            <div class="caps">
+              <label class="f">작은 것 (20.5g)<input id="cS" type="number" min="0" step="1" value="0"></label>
+              <label class="f">보통 (32.5g)<input id="cN" type="number" min="0" step="1" value="3"></label>
+              <label class="f">큰 것 (75g)<input id="cL" type="number" min="0" step="1" value="0"></label>
+            </div>
+          </div>
+          <label class="f" data-r="night" data-inp="cap">나이트메어캡 개수 (32.5g)<input id="nC" type="number" min="0" step="1" value="3"></label>
+          <label class="f" data-r="caff">커피콩 개수 (80g)<input id="bC" type="number" min="0" step="1" value="4"></label>
+          <label class="f" data-r="phanta">N-메틸올 베이스 병 (250ml)<input id="mB" type="number" min="0" step="1" value="2"></label>
+          <fieldset data-r="dream night caff nomore" style="margin-top:14px">
+            <legend>알코올</legend>
+            <div class="seg">
+              <label><input type="radio" name="alc" value="mini" checked><span>미니 알코올 병 (70%)</span></label>
+              <label><input type="radio" name="alc" value="pure"><span>회수한 순수 알코올</span></label>
+              <label><input type="radio" name="alc" value="nudka"><span>누드카 (45%)</span></label>
+            </div>
+          </fieldset>
+          <fieldset data-r="dream night nomore">
+            <legend>알코올 양 (머시 대비)</legend>
+            <div class="seg">
+              <label><input type="radio" name="ratio" value="3"><span>3배</span></label>
+              <label><input type="radio" name="ratio" value="4"><span>4배</span></label>
+              <label><input type="radio" name="ratio" value="5" checked><span>5배</span></label>
+              <label><input type="radio" name="ratio" value="6"><span>6배</span></label>
+            </div>
+          </fieldset>
+          <fieldset data-r="caff">
+            <legend>알코올 양 (머시 대비)</legend>
+            <div class="seg">
+              <label><input type="radio" name="cratio" value="0.5"><span>0.5배</span></label>
+              <label><input type="radio" name="cratio" value="0.75"><span>0.75배</span></label>
+              <label><input type="radio" name="cratio" value="1" checked><span>1배</span></label>
+              <label><input type="radio" name="cratio" value="1.5"><span>1.5배</span></label>
+            </div>
+          </fieldset>
+          <fieldset id="bmField" data-r="dream night caff nomore">
+            <legend>블렌더 화학 모듈</legend>
+            <div class="seg" id="bmSeg"></div>
+          </fieldset>
+          <fieldset data-r="phanta">
+            <legend>가열판 화학 모듈</legend>
+            <div class="seg">
+              <label><input type="radio" name="hm" value="0"><span>0개 (최대 99°C)</span></label>
+              <label><input type="radio" name="hm" value="1" checked><span>1개 이상 (최대 160°C)</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>케미 피니셔 화학 모듈</legend>
+            <div class="seg" id="fmSeg"></div>
+          </fieldset>
+          <label class="f">시약 병 불순물 (%)<input id="imp" type="range" min="2" max="8" step="0.5" value="5"></label>
+          <p class="hint" style="margin-top:2px">지금 <b id="impV">5%</b> · 산성 용액, 환원제, 리포본드제, N-메틸올 베이스 병에 섞인 화학 오염물·물리적 오염물·미생물·중금속을 같은 비율로 가정합니다.</p>
+          <label class="chk" data-r="dream night caff nomore" style="margin-top:8px"><input type="checkbox" id="twice" checked><span>정수 필터 두 번 거르기<small>물리적 오염물과 광물이 0.16%씩 남는 것을 한 번 더 걸러 냄</small></span></label>
+        </div>
+        <div id="out" aria-live="polite"><div class="card nojs" style="padding-top:16px"><b>계산 결과가 여기에 나옵니다.</b><p>결과는 자바스크립트로 계산합니다. 이 문구만 보이면 크롬이나 엣지에서 페이지를 열어 주세요.</p></div></div>
+      </div>
+    </form>
+  </section>
+
+  <section id="recipes">
+    <h2><span class="no">02</span>약품별 레시피</h2>
+    <p class="sub">모든 약품은 마지막에 케미 피니셔로 포장합니다. 피니셔는 수분(물·알코올·리포본드제)이 0.1ml 넘게 남은 재료를 받지 않아서, 대부분 증발기를 거쳐야 합니다.</p>
+    <div class="grid2">
+      <div class="card recipe"><h3>드림더스트 <small>Vial of "Dream Dust"</small></h3>
+        <dl><dt>재료</dt><dd>드림캡, 알코올(머시의 5배), 산성 용액(단백질과 같은 양)</dd><dt>온도</dt><dd>40~49°C · 가열판 44°C</dd><dt>한 병</dt><dd>추출물 2ml · 기본가 <span class="price">18c</span></dd></dl>
+        <ol><li>블렌더로 드림캡을 갈아 머시로 만듭니다.</li><li>알코올을 넣습니다. 전체의 40%를 넘으면 미생물이 바로 사라집니다.</li><li>산성 용액으로 단백질을 불용성 찌꺼기로 바꿉니다.</li><li>가열판 44°C에서 머시를 추출물로 바꿉니다.</li><li>코튼 천과 정수 필터로 거르고, 증발기에서 말린 뒤 포장합니다.</li></ol>
+      </div>
+      <div class="card recipe"><h3>나이트메어더스트 <small>Vial of "Nightmare Dust"</small></h3>
+        <dl><dt>재료</dt><dd>나이트메어캡, 알코올(머시의 5배), 산성 용액</dd><dt>온도</dt><dd>40~49°C · 가열판 44°C</dd><dt>한 병</dt><dd>추출물 4ml · 기본가 <span class="price">36c</span></dd></dl>
+        <ol><li>드림더스트와 순서가 같습니다.</li><li>나이트메어 추출물은 50°C를 넘으면 1°C마다 초당 5%씩 사라집니다. 드림더스트보다 온도에 훨씬 민감합니다.</li><li>미생물이 드림캡의 2.5배라 알코올 비율 40%를 꼭 넘겨야 합니다.</li></ol>
+      </div>
+      <div class="card recipe"><h3>카페인 알약 <small>Caffeine Pill</small></h3>
+        <dl><dt>재료</dt><dd>커피콩, 알코올(머시와 같은 양), 산성 용액, 리포본드제(지방의 1/8)</dd><dt>온도</dt><dd>50~78°C · 가열판 74°C</dd><dt>한 알</dt><dd>카페인 5ml · 기본가 <span class="price">10c</span></dd></dl>
+        <ol><li>커피콩에는 카페인이 처음부터 들어 있고, 머시를 추출하면 75%가 카페인이 됩니다.</li><li>알코올은 머시의 0.75배면 최대 추출률이 나옵니다. 넉넉하게 1배를 권합니다.</li><li>78.4°C부터 알코올이 끓어 날아갑니다. 80°C 이상에서는 물로도 추출되지만 효율이 12.5%로 낮습니다.</li><li>지방은 리포본드제로 뭉쳐 필터로 거릅니다. 남은 리포본드제는 증발기에서 날아갑니다.</li></ol>
+      </div>
+      <div class="card recipe"><h3>판타 알약 <small>Phanta Pill</small></h3>
+        <dl><dt>재료</dt><dd>N-메틸올 베이스, 산성 용액, 환원제(메틸올의 0.75배)</dd><dt>온도</dt><dd>120~129°C · 가열판 124°C (화학 모듈 필요)</dd><dt>한 알</dt><dd>판타 0.5ml · 기본가 <span class="price">12c</span></dd></dl>
+        <ol><li>N-메틸올 베이스 병에는 메틸올과 안정제가 반씩 들어 있습니다. 안정제가 메틸올보다 많거나 같으면 반응이 일어나지 않습니다.</li><li>산성 용액을 조금 넣으면 안정제가 불용성 찌꺼기로 바뀝니다. 산은 촉매처럼 천천히 줄어서 안정제의 1/4 정도면 충분합니다.</li><li>환원제를 메틸올의 0.75배만큼 넣고 124°C로 데웁니다. 반응한 메틸올의 10%가 판타가 됩니다.</li><li>130°C 이상이면 판타가 초당 2%씩 분해됩니다. 남은 환원제는 걸러지지 않는 불순물이니 양을 맞춰야 합니다.</li></ol>
+      </div>
+      <div class="card recipe"><h3>노모어 주사기 <small>Nomore Injector</small></h3>
+        <dl><dt>재료</dt><dd>마른 드림캡 추출물, 환원제(추출물과 같은 양), 리포본드제(추출물의 1/4 이상)</dd><dt>온도</dt><dd>45~55°C · 가열판 54°C</dd><dt>한 개</dt><dd>노모어 4ml · 기본가 <span class="price">50c</span></dd></dl>
+        <ol><li>드림더스트 순서대로 추출물을 만들어 증발기로 말립니다. 알코올이 전체의 10%를 넘으면 반응하지 않습니다.</li><li>환원제와 리포본드제를 넣고 54°C로 데웁니다. 50°C 이상이면 반응이 두 배 빠릅니다.</li><li>반응한 추출물의 60%가 노모어, 40%가 불용성 찌꺼기가 됩니다. 리포본드제는 55°C에서 끓으니 넘기지 마세요.</li><li>거르고 증발기로 리포본드제를 날린 뒤 포장합니다.</li></ol>
+      </div>
+      <div class="card recipe"><h3>자이나이드 알약 · 피임약 <small>Zyanide Pill · Birth Control Pill</small></h3>
+        <p>케미 피니셔 목록에는 있지만, 지금 빌드에는 자이나이드와 피임 호르몬을 만드는 반응이 없습니다. 손님에게서 산 알약을 블렌더로 갈아 다시 포장하는 것만 가능합니다.</p>
+        <dl><dt>한 알</dt><dd>자이나이드 0.6ml · <span class="price">33c</span> / 피임 호르몬 0.1ml · <span class="price">15c</span></dd></dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="machines">
+    <h2><span class="no">03</span>화학 장비</h2>
+    <p class="sub">화학자 직업으로 시작하거나 은퇴한 화학자(Retired Chemist) 업그레이드를 열면 장비를 살 수 있습니다. 화학 모듈(Chemical Equipment Module)은 블렌더, 가열판, 케미 피니셔에 꽂을 수 있고, 한번 꽂으면 모듈 추출기가 있어야 뺄 수 있습니다.</p>
+    <div class="card" style="padding-top:4px"><div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>화학 모듈 수</th><th class="num">0</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th></tr></thead>
+      <tbody>
+        <tr><td>블렌더: 갈 때 사라지는 양</td><td class="num">35%</td><td class="num">20%</td><td class="num">10%</td><td class="num">5%</td><td class="num">0%</td></tr>
+        <tr><td>케미 피니셔: 오염물로 바뀌는 양</td><td class="num">12%</td><td class="num">6%</td><td class="num">3%</td><td class="num">1%</td><td class="num">0%</td></tr>
+        <tr><td>케미 피니셔: 모듈 없이 깨끗한 재료의 최대 순도</td><td class="num">88%</td><td class="num">94%</td><td class="num">97%</td><td class="num">99%</td><td class="num">100%</td></tr>
+        <tr><td>가열판: 최대 온도</td><td class="num">99°C</td><td class="num" colspan="4" style="text-align:center">160°C</td></tr>
+      </tbody>
+    </table></div></div>
+    <div class="grid3" style="margin-top:12px">
+      <div class="card"><h3>블렌더 <small>Blender</small></h3><p>재료를 갈아 용기에 담습니다. 성분 전체가 같은 비율로 줄어듭니다. 용기가 가득 차면 거기서 멈추니, 알코올까지 넣을 양을 생각해 넉넉한 용기를 쓰세요.</p></div>
+      <div class="card"><h3>가열판 <small>Heating Plate</small></h3><p>목표 온도는 99°C에서 시작해 5°C씩 바뀝니다. 그래서 44°C, 54°C, 74°C, 124°C처럼 끝자리가 4나 9인 온도만 고를 수 있습니다.</p></div>
+      <div class="card"><h3>코튼 천과 정수 필터 <small>Kotton Fabric · Water Filter</small></h3><p>코튼 천(내구도 1000)은 머시·식물성 찌꺼기·불용성 찌꺼기만, 정수 필터(내구도 400)는 여기에 물리적 오염물과 광물까지 거릅니다. 찌꺼기는 1ml에 내구도 2를 쓰니 코튼 천으로 먼저 거르세요.</p></div>
+      <div class="card"><h3>증발기 <small>Evaporator</small></h3><p>배터리를 꽂으면 밤마다 물·알코올·리포본드제를 합쳐 300ml씩 날립니다. 용매 회수 모듈(275c)을 꽂고 증류액 칸에 빈 용기를 두면 날아간 알코올의 50%가 순수 알코올로 모입니다.</p></div>
+      <div class="card"><h3>케미 피니셔 <small>Chem Finisher</small></h3><p>설정에서 약품을 고르고 출력 버튼을 누르면 정해진 양씩 포장합니다. 용기 안 성분이 그대로 비율대로 들어가므로, 넣기 전의 순도가 곧 완성품 순도입니다.</p></div>
+      <div class="card"><h3>성분 분광기 <small>Composition Spectrometer</small></h3><p>용기 안 성분을 ml 단위로 보여 줍니다. 산성 용액이나 환원제처럼 양을 맞춰야 하는 시약은 분광기를 켜 둔 채 조금씩 넣으세요.</p></div>
+    </div>
+  </section>
+
+  <section id="grades">
+    <h2><span class="no">04</span>순도 등급과 가격</h2>
+    <p class="sub">순도는 완성품 안 유효 성분의 비율이고, 화학 약품은 모두 같은 등급표를 씁니다. 가격은 기본가에 등급 보정을 곱한 값이며 실제 판매가는 흥정에 따라 달라집니다.</p>
+    <div class="card" style="padding-top:4px"><div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>등급</th><th class="num">순도</th><th class="num">보정</th><th class="num">드림</th><th class="num">나이트메어</th><th class="num">카페인</th><th class="num">판타</th><th class="num">노모어</th></tr></thead>
+      <tbody id="gradeRows"></tbody>
+    </table></div></div>
+  </section>
+
+  <section id="supplies">
+    <h2><span class="no">05</span>재료와 시약</h2>
+    <p class="sub">은퇴한 화학자는 매주 찾아와 화학 장비와 시약 상자를 팝니다. 시약 상자는 열면 병 여러 개가 나옵니다.</p>
+    <div class="grid3">
+      <div class="card"><h3>일반 화학 재료 <small>Chemical Supplies (Common)</small></h3><p>미니 알코올 병 2개, 리포본드제 150ml, 산성 용액 250ml, 염기성 용액 250ml가 들어 있습니다. 기본가 50c이며 카르텔 납품 보상으로도 받습니다.</p></div>
+      <div class="card"><h3>제한 화학 재료 <small>Chemical Supplies (Restricted)</small></h3><p>N-메틸올 베이스 250ml 2병과 환원제 250ml 1병이 들어 있습니다. 판타 알약 재료이며 불법 물품입니다. 기본가 100c.</p></div>
+      <div class="card"><h3>알코올</h3><p>미니 알코올 병은 알코올 175ml와 물 75ml입니다. 누드카(Nudka)는 한 번에 750ml를 붓는 술로, 알코올 45%에 나머지가 베이스워터라 걸러지지 않는 화학 오염물과 중금속이 함께 들어갑니다.</p></div>
+      <div class="card"><h3>드림캡과 나이트메어캡</h3><p>보통 드림캡(32.5g)은 머시 27.3ml, 물 4ml, 단백질 2ml, 미생물 2ml, 물리적 오염물 2ml, 광물 0.5ml입니다. 나이트메어캡은 수경재배기에 나이트메어 모듈을 꽂아 키우며, 머시가 18ml로 적고 미생물이 5ml입니다.</p></div>
+      <div class="card"><h3>커피콩 <small>Coffee Beans</small></h3><p>한 봉지(80g)에 커피콩 머시 25.8ml, 카페인 4.4ml, 지방 8ml, 단백질 8ml, 물리적 오염물 8ml, 물 3.2ml가 들어 있습니다. 은퇴한 농부가 팔고 직접 키울 수도 있습니다.</p></div>
+      <div class="card"><h3>시약 병의 불순물</h3><p>산성·염기성 용액, 환원제, 리포본드제, N-메틸올 베이스 병은 2~8%가 불순물입니다. 화학 오염물, 물리적 오염물, 미생물, 중금속이 무작위 비율로 섞여 있어, 분광기로 병을 비교해 깨끗한 병을 쓰는 게 좋습니다.</p></div>
+    </div>
+  </section>
+
+  <section id="clean">
+    <h2><span class="no">06</span>남은 불순물 처리</h2>
+    <p class="sub">거르고 말린 뒤에도 1ml 이하의 불순물이 남는 경우가 많습니다. 종류마다 없애는 방법이 다릅니다.</p>
+    <div class="card" style="padding-top:4px"><div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>불순물</th><th>처리 방법</th></tr></thead>
+      <tbody>
+        <tr><td><i class="sw" style="--c:var(--l-phys)"></i>물리적 오염물 · 광물</td><td>정수 필터로 다시 거릅니다. 한 번에 0.16%만 남고 0.001ml 아래는 버려져서, 0.6ml 이하면 한 번에, 1ml 안팎이면 두 번에 모두 사라집니다.</td></tr>
+        <tr><td><i class="sw" style="--c:var(--l-protein)"></i>단백질</td><td>남은 단백질만큼 산성 용액을 더 넣으면 불용성 찌꺼기가 되고, 이건 필터로 걸러집니다.</td></tr>
+        <tr><td><i class="sw" style="--c:var(--l-acid)"></i>남은 산성 용액</td><td>같은 양의 염기성 용액을 넣으면 둘 다 아무것도 남기지 않고 사라집니다. 반대로 염기가 남았으면 산성 용액을 넣습니다.</td></tr>
+        <tr><td><i class="sw" style="--c:var(--l-microbe)"></i>미생물</td><td>알코올이 전체의 40% 이상이면 사라지고, 70°C부터 줄기 시작해 100°C에서 모두 사라집니다. 정수 필터로는 걸러지지 않습니다.</td></tr>
+        <tr><td><i class="sw" style="--c:var(--l-chem)"></i>화학 오염물 · 중금속</td><td>필터로 걸러지지 않고, 정수 알약은 전체의 0.70% 아래로 줄이지 못합니다. 정수기는 유효 성분을 먼저 지워 쓸 수 없습니다. 깨끗한 시약 병을 골라 처음부터 덜 넣는 것이 유일한 방법입니다.</td></tr>
+        <tr><td><i class="sw" style="--c:var(--l-red)"></i>남은 환원제 · 메틸올</td><td>걸러지지도 증발하지도 않습니다. 분광기를 보며 필요한 양만 넣으세요.</td></tr>
+      </tbody>
+    </table></div></div>
+  </section>
+
+  <section id="cartel">
+    <h2><span class="no">07</span>카르텔 납품</h2>
+    <p class="sub">화학자로 시작하면 카르텔에 매주 드림더스트를 납품해야 합니다. 요구 병 수는 매주 5병, 평균 순도는 5%p씩 오르며 순도는 70%에서 멈춥니다.</p>
+    <div class="grid2">
+      <div class="card" style="padding-top:4px"><div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>주차</th><th class="num">필요 병 수</th><th class="num">평균 순도</th><th class="num">모듈 보상 조건</th></tr></thead>
+        <tbody id="cartelRows"></tbody>
+      </table></div></div>
+      <div class="card"><h3>매주 받는 것과 게임 오버 조건</h3>
+        <p>납품하면 150c, 드림캡 3개, 일반 화학 재료를 받습니다. 병 수를 채우고 평균 순도가 '기준 − 5%p'보다 높으면 화학 모듈도 하나 받습니다.</p>
+        <p>모자란 한 병마다 카르텔 평판이 4씩 떨어집니다. 한 병도 내지 않거나, 평균 순도가 기준의 4분의 1 이하면 게임 오버입니다.</p>
+        <p>모듈 없는 케미 피니셔로도 88% 근처가 나오므로 순도보다 병 수가 문제입니다. 받은 모듈은 블렌더에 먼저 꽂으면 같은 드림캡으로 병이 더 나옵니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="warn">
+    <h2><span class="no">08</span>주의할 점</h2>
+    <ul class="tips">
+      <li><b>가열판은 처음에 99°C로 맞춰져 있습니다.</b><span>그대로 켜면 드림캡 머시와 추출물이 타 버립니다. 켜기 전에 목표 온도를 먼저 내리세요.</span></li>
+      <li><b>남은 시약은 대부분 걸러지지 않는 불순물이 됩니다.</b><span>산성 용액, 환원제, 메틸올은 필터로도 증발기로도 없앨 수 없습니다. 많이 넣는 것보다 정확히 넣는 것이 중요합니다.</span></li>
+      <li><b>누드카는 순도를 떨어뜨립니다.</b><span>섞인 베이스워터에 화학 오염물과 중금속이 들어 있습니다. 미니 알코올 병이나 증발기로 회수한 알코올을 쓰세요.</span></li>
+      <li><b>드림캡 중화 모듈을 꽂고 키운 드림캡은 쓸 수 없습니다.</b><span>머시 대신 식물성 찌꺼기가 든 밀캡(Meal Cap)이 나옵니다.</span></li>
+      <li><b>케미 피니셔는 젖은 재료를 받지 않습니다.</b><span>물·알코올·리포본드제가 0.1ml 넘게 남으면 '젖은 재료'로 나옵니다. 증발기에 하룻밤 더 두세요.</span></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>게임 파일(Probably Stolen, 2026년 11월 29일 빌드)에서 확인한 반응식으로 계산합니다. 시약 병의 불순물처럼 게임이 무작위로 정하는 값은 평균으로 가정했으니, 실제 결과는 조금씩 다를 수 있습니다.</p>
+  <p>비공식 팬 도구이며, 개발사 Questing Goose Studio와 퍼블리셔 tinyBuild와 관계가 없습니다.</p>
+</footer>
+
+<script src="../assets/site.js"></script>
+<script>
+/* ===== 게임 규칙 (단위 ml) ===== */
+const BLEND_LOSS=[35,20,10,5,0], FINISH_LOSS=[12,6,3,1,0];
+const GRADES=[
+  {min:99,n:'연구소급',en:'Lab Pure',m:1.35,c:'--gr-lab'},{min:90,n:'제약 등급',en:'Pharma Grade',m:.85,c:'--gr-pharma'},
+  {min:80,n:'준제약',en:'Near Pharma',m:.4,c:'--gr-near'},{min:60,n:'길거리 표준',en:'Street Standard',m:0,c:'--gr-street'},
+  {min:45,n:'희석품',en:'Cut Product',m:-.45,c:'--gr-cut'},{min:30,n:'불량품',en:'Junk Grade',m:-.75,c:'--gr-junk'},
+  {min:-1,n:'전분 등급',en:'Starch Grade',m:-.95,c:'--gr-starch'}];
+const gradeOf=p=>GRADES.find(g=>p>=g.min);
+const PROD={
+  dream:{n:'드림더스트',unit:'병',vol:2,price:18,act:'드림캡 추출물'},
+  night:{n:'나이트메어더스트',unit:'병',vol:4,price:36,act:'나이트메어 추출물'},
+  caff:{n:'카페인 알약',unit:'알',vol:5,price:10,act:'카페인'},
+  phanta:{n:'판타 알약',unit:'알',vol:.5,price:12,act:'판타'},
+  nomore:{n:'노모어 주사기',unit:'개',vol:4,price:50,act:'노모어'},
+};
+const L={ // 성분 이름, 색, 증발 여부
+  act:['유효 성분','--l-act'], mush:['머시','--l-mush'], plant:['식물성 찌꺼기','--l-plant'], debris:['불용성 찌꺼기','--l-debris'],
+  dext:['드림캡 추출물','--l-mush'],
+  alc:['알코올','--l-alc',1], water:['물','--l-water',1], lipo:['리포본드제','--l-lipo',1],
+  protein:['단백질','--l-protein'], fat:['지방','--l-fat'], acid:['산성 용액','--l-acid'], red:['환원제','--l-red'],
+  meth:['메틸올','--l-meth'], stab:['안정제','--l-stab'],
+  phys:['물리적 오염물','--l-phys'], mineral:['광물','--l-mineral'], microbe:['미생물','--l-microbe'], chem:['화학 오염물','--l-chem'], heavy:['중금속','--l-heavy'],
+  organic:['유기 폐기물','--l-plant'],
+};
+const KEYS=Object.keys(L);
+const blank=()=>Object.fromEntries(KEYS.map(k=>[k,0]));
+const total=s=>KEYS.reduce((a,k)=>a+s[k],0);
+const wet=s=>s.alc+s.water+s.lipo;
+const clone=s=>({...s});
+const IMP4=['chem','phys','microbe','heavy'];
+
+function pourBottle(s,key,amount,imp){ // amount: 부을 양(ml), imp: 불순물 비율
+  s[key]+=amount*(1-imp); IMP4.forEach(k=>s[k]+=amount*imp/4);
+}
+function addAlcohol(s,need,src){ // need: 넣을 알코올(ml)
+  if(src==='mini'){const pour=need/0.7; s.alc+=need; s.water+=pour-need; return {pour, txt:`미니 알코올 병 ${fmt(pour)}ml (약 ${Math.ceil(pour/250-1e-9)}병)`}}
+  if(src==='pure'){s.alc+=need; return {pour:need, txt:`순수 알코올 ${fmt(need)}ml`}}
+  const n=Math.max(1,Math.ceil(need/337.5-1e-9)), bw=412.5*n, alc=337.5*n; s.alc+=alc;
+  const imp=bw*0.015; s.water+=bw-imp; // 베이스워터 98.5% 가정
+  s.organic+=imp*.2; s.microbe+=imp*.1; s.phys+=imp*.1; s.chem+=imp*.3; s.mineral+=imp*.15; s.heavy+=imp*.15;
+  return {pour:750*n, txt:`누드카 ${n}병 (${fmt(750*n)}ml)`, over:alc-need};
+}
+function blend(s,loss){KEYS.forEach(k=>s[k]*=1-loss/100)}
+function microbeByAlcohol(s){ if(s.alc>=0.4*total(s)&&s.microbe>0){s.microbe=Math.max(0,s.microbe-s.alc);return true} return false }
+function acidProtein(s){const r=Math.min(s.acid,s.protein); s.acid-=r; s.protein-=r; s.debris+=r}
+function lipoFat(s){const r=Math.min(s.fat,s.lipo*8); s.fat-=r; s.lipo-=r/8; s.debris+=r+r/8}
+function extractCap(s){ // 드림캡·나이트메어캡: 1초마다 max(2ml, 10%) 처리
+  let sec=0;
+  while(s.mush>1e-6&&s.alc>0&&sec<5000){
+    const m=s.mush, p=Math.min(m,Math.max(2,m*0.1)), r=s.alc/m, y=r>=5?0.5:0.5*r/5;
+    s.mush-=p; s.act+=p*y; s.plant+=p*(1-y); sec++;
+  }
+  return sec;
+}
+function extractCoffee(s){ // 1초마다 15% 처리, 수율은 알코올/처리량 기준
+  let sec=0;
+  while(s.mush>0.0005&&s.alc>0&&sec<5000){
+    const p=Math.max(0.001,s.mush*0.15), r=s.alc/p, y=r>=5?0.75:0.75*r/5;
+    s.mush-=Math.min(p,s.mush); s.act+=p*y; s.plant+=p*(1-y); sec++;
+  }
+  return sec;
+}
+function stabSediment(s){ // 산성 용액으로 안정제 침전
+  let sec=0;
+  while(s.stab>1e-6&&s.acid>1e-9&&sec<20000){
+    const n=Math.min(s.acid,s.stab), a=Math.min(n,Math.max(1,n*0.2));
+    s.stab-=a; s.debris+=a; s.acid-=Math.min(s.acid,Math.max(0.1,s.acid*0.05)); sec++;
+  }
+  return sec;
+}
+function methylol(s,rate){
+  let sec=0;
+  while(sec<20000){
+    const num=Math.min(s.meth-s.stab,s.red); if(num<=1e-6) break;
+    const a=Math.min(num,Math.max(1,num*rate)); s.meth-=a; s.red=Math.max(0,s.red-a*0.75); s.act+=a*0.1; sec++;
+  }
+  return sec;
+}
+function nomoreReact(s){
+  let sec=0;
+  while(s.dext>1e-6&&s.red>1e-6&&s.lipo>0&&sec<20000){
+    const f=Math.min(1,s.lipo*4/s.dext), n=Math.min(s.dext,s.red);
+    let a=Math.max(n*0.1*f,Math.min(n,0.1)); a=Math.min(a,n);
+    s.dext-=a; s.red-=a; s.act+=a*0.6; s.debris+=a*0.4; sec++;
+  }
+  return sec;
+}
+function kotton(s){const r=s.mush+s.plant+s.debris; s.mush=s.plant=s.debris=0; return Math.ceil(r*2)}
+function waterFilter(s){ // 크기 22 이상 제거, 물리적 오염물·광물·유기 폐기물은 0.16% 남음(µl 버림)
+  let d=0; const r=s.mush+s.plant+s.debris; d+=Math.ceil(r*2); s.mush=s.plant=s.debris=0;
+  const fl=(k,per,dur)=>{const a=s[k]; if(a<=0) return; const left=Math.floor(a*1000*0.0016)/1000; d+=Math.ceil((a-left)/per)*dur; s[k]=left};
+  fl('phys',1.5,2); fl('mineral',2,1); fl('organic',1,1);
+  return d;
+}
+function evaporate(s){const w=wet(s); s.alc=s.water=s.lipo=0; return w>0.1?Math.ceil(w/300-1e-9):0}
+function finishOut(s,prod,fm){
+  const T=total(s), n=Math.floor(T/prod.vol+1e-9), inPur=T>0?s.act/T*100:0, loss=FINISH_LOSS[fm];
+  const vp=Math.floor(inPur*(1-loss/100)*100)/100, g=gradeOf(vp);
+  return {n,inPur,vp,g,left:T-n*prod.vol,each:Math.round(prod.price*(1+g.m)*10)/10};
+}
+
+/* ===== 레시피별 계산 ===== */
+function capStart(kind,one){
+  const s=blank();
+  if(kind==='night'){const k=one||num('nC'); s.mush=18*k; s.water=8*k; s.protein=2*k; s.mineral=.5*k; s.microbe=5*k; s.phys=2*k; return {s,label:`나이트메어캡 ${k}개`,grams:32.5*k}}
+  const g=one?32.5:num('cS')*20.5+num('cN')*32.5+num('cL')*75, k=g/32.5;
+  s.mush=27.333*k; s.water=4*k; s.protein=2*k; s.mineral=.5*k; s.microbe=2*k; s.phys=2*k;
+  return {s,label:`드림캡 ${num('cS')+num('cN')+num('cL')}개`,grams:g};
+}
+function runCap(kind,o,steps,warn){ // 드림·나이트메어·노모어 앞부분: 마른 추출물까지
+  let s;
+  if(o.inp==='vol'){
+    const V=num('bV'); if(V<=0) return null;
+    s=capStart(kind,1).s; const one=total(s), k=V/one; KEYS.forEach(x=>s[x]*=k);
+    steps.push({t:`갈아 둔 ${kind==='night'?'나이트메어캡':'드림캡'} 머시`,a:`${fmt(V)}ml`,d:`블렌더 결과물을 캡의 성분 비율 그대로 나눠 계산합니다. 보통 크기 캡을 손실 없이 갈면 한 개에 ${fmt(one,1)}ml가 나옵니다.`,s:clone(s)});
+  } else {
+    const c=capStart(kind); s=c.s;
+    if(c.grams<=0) return null;
+    steps.push({t:`${c.label} 준비`,a:`${fmt(c.grams)}g`,d:'블렌더에 넣기 전 성분입니다.',s:clone(s)});
+    blend(s,BLEND_LOSS[o.bm]);
+    steps.push({t:'블렌더로 갈기',a:`−${BLEND_LOSS[o.bm]}%`,d:`빈 용기를 용기 칸에 넣고 갑니다. 성분 전체가 ${BLEND_LOSS[o.bm]}% 줄어듭니다.`,s:clone(s)});
+  }
+  const need=s.mush*o.ratio, al=addAlcohol(s,need,o.alc), killed=microbeByAlcohol(s);
+  steps.push({t:'알코올 넣기',a:al.txt,d:`머시(${fmt(s.mush)}ml)의 ${o.ratio}배인 알코올 ${fmt(need)}ml를 맞춥니다.${al.over>1?` 누드카는 병째 부어서 ${fmt(al.over)}ml가 더 들어갑니다.`:''}`,
+    why:killed?'알코올이 전체의 40%를 넘어 미생물이 바로 사라졌습니다.':'알코올이 전체의 40%에 못 미쳐 미생물이 남습니다. 미생물은 필터로 걸러지지 않으니 알코올을 더 넣으세요.',s:clone(s)});
+  if(!killed) warn.push('알코올이 전체의 40%에 못 미쳐 미생물이 완성품까지 남습니다.');
+  const pr=s.protein, pour=pr/(1-o.imp); pourBottle(s,'acid',pour,o.imp); microbeByAlcohol(s); acidProtein(s);
+  steps.push({t:'산성 용액 넣기',a:`${fmt(pour)}ml`,d:`단백질 ${fmt(pr)}ml가 산과 1:1로 반응해 불용성 찌꺼기가 됩니다.`,why:'병 안의 불순물까지 계산한 양입니다. 남은 산은 걸러지지 않으니 분광기를 보며 조금씩 넣으세요.',s:clone(s)});
+  const m0=s.mush, sec=extractCap(s), yld=m0>0?s.act/m0*100:0, mushTxt=kind==='night'?'나이트메어 추출물은 50°C를 넘으면 바로 사라지기 시작합니다':'50°C부터 머시가, 60°C부터 추출물이 탑니다';
+  steps.push({t:'가열판 44°C에서 추출',a:`약 ${sec}초`,d:`40°C를 넘으면 1초마다 머시가 추출물로 바뀝니다. 머시의 ${yld.toFixed(1)}%가 추출물이 되고 나머지는 식물성 찌꺼기가 됩니다.`,why:`목표 온도를 − 버튼으로 99°C에서 44°C까지 내린 뒤 켜세요. ${mushTxt}.`,s:clone(s)});
+  if(o.ratio<5) warn.push(`알코올이 머시의 ${o.ratio}배라 추출 수율이 ${yld.toFixed(1)}%입니다. 5배 이상이면 최대인 50%가 나옵니다.`);
+  const kd=kotton(s);
+  steps.push({t:'코튼 천으로 거르기',a:`내구도 ${kd}`,d:'물 피처에 코튼 천을 끼우고 붓습니다. 식물성 찌꺼기와 불용성 찌꺼기가 빠집니다.',use:kd>1000?`코튼 천 하나의 내구도가 1000이라 ${Math.ceil(kd/1000)}개가 필요합니다.`:'',s:clone(s)});
+  let fd=waterFilter(s); if(o.twice) fd+=waterFilter(s);
+  steps.push({t:`정수 필터로 거르기${o.twice?' (두 번)':''}`,a:`내구도 ${fd}`,d:'물리적 오염물과 광물이 빠집니다. 한 번 거를 때마다 0.16%가 남습니다.',s:clone(s)});
+  const w=wet(s), nights=evaporate(s);
+  steps.push({t:'증발기에 두기',a:`${nights}밤`,d:`알코올과 물 ${fmt(w)}ml를 날립니다. 추출물은 줄지 않습니다.`,use:`용매 회수 모듈이 있으면 순수 알코올 약 ${fmt(need/2)}ml를 돌려받습니다.`,s:clone(s)});
+  return s;
+}
+function calc(){
+  const r=val('r'), o={bm:+val('bm'),fm:+val('fm'),alc:val('alc'),ratio:+val('ratio'),cratio:+val('cratio'),imp:num('imp')/100,twice:$('twice').checked,hm:+val('hm'),inp:val('inp')};
+  const prod=PROD[r], steps=[], warn=[]; let s;
+  if(r==='dream'||r==='night'){
+    s=runCap(r,o,steps,warn); if(!s) return {empty:o.inp==='vol'?'블렌더 결과물 용량을 넣어 주세요.':'재료 개수를 넣어 주세요.'};
+  } else if(r==='nomore'){
+    s=runCap('dream',o,steps,warn); if(!s) return {empty:o.inp==='vol'?'블렌더 결과물 용량을 넣어 주세요.':'드림캡 개수를 넣어 주세요.'};
+    s.dext=s.act; s.act=0;
+    const E=s.dext, rp=E/(1-o.imp), lp=E/4/(1-o.imp);
+    pourBottle(s,'red',rp,o.imp); pourBottle(s,'lipo',lp,o.imp);
+    steps.push({t:'환원제와 리포본드제 넣기',a:`${fmt(rp)}ml · ${fmt(lp)}ml`,d:`마른 추출물 ${fmt(E)}ml에 같은 양의 환원제와 1/4 이상의 리포본드제를 넣습니다.`,why:'리포본드제는 반응에 쓰이지 않고 속도만 높입니다. 남은 환원제는 걸러지지 않으니 추출물 양에 맞추세요.',s:clone(s)});
+    const sec=nomoreReact(s);
+    steps.push({t:'가열판 54°C에서 반응',a:`약 ${sec}초`,d:'반응한 추출물의 60%가 노모어, 40%가 불용성 찌꺼기가 됩니다.',why:'50~55°C에서 반응이 가장 빠릅니다. 리포본드제가 55°C에서 끓으니 54°C에 맞추세요.',s:clone(s)});
+    const kd=kotton(s);
+    steps.push({t:'코튼 천으로 거르기',a:`내구도 ${kd}`,d:'반응에서 생긴 불용성 찌꺼기를 걸러 냅니다.',s:clone(s)});
+    const w=wet(s), nt=evaporate(s);
+    steps.push({t:'증발기에 두기',a:`${nt}밤`,d:`리포본드제 ${fmt(w)}ml를 날립니다.`,s:clone(s)});
+  } else if(r==='caff'){
+    const b=num('bC'); if(b<=0) return {empty:'커피콩 개수를 넣어 주세요.'};
+    s=blank(); s.water=3.2*b; s.fat=8*b; s.mush=25.84*b; s.act=4.4*b; s.phys=8*b; s.protein=8*b;
+    steps.push({t:`커피콩 ${b}봉지 준비`,a:`${b*80}g`,d:'커피콩에는 카페인이 처음부터 들어 있습니다.',s:clone(s)});
+    blend(s,BLEND_LOSS[o.bm]);
+    steps.push({t:'블렌더로 갈기',a:`−${BLEND_LOSS[o.bm]}%`,d:`성분 전체가 ${BLEND_LOSS[o.bm]}% 줄어듭니다.`,s:clone(s)});
+    const need=s.mush*o.cratio, al=addAlcohol(s,need,o.alc);
+    steps.push({t:'알코올 넣기',a:al.txt,d:`커피콩 머시(${fmt(s.mush)}ml)의 ${o.cratio}배인 알코올 ${fmt(need)}ml를 맞춥니다.`,why:'커피콩은 1초마다 머시의 15%씩 추출해서, 알코올이 머시의 0.75배만 돼도 최대 수율(75%)이 나옵니다.',s:clone(s)});
+    const pr=s.protein, ap=pr/(1-o.imp), fat=s.fat, lp=fat/8/(1-o.imp);
+    pourBottle(s,'acid',ap,o.imp); acidProtein(s); pourBottle(s,'lipo',lp,o.imp); lipoFat(s); microbeByAlcohol(s);
+    steps.push({t:'산성 용액과 리포본드제 넣기',a:`${fmt(ap)}ml · ${fmt(lp)}ml`,d:`단백질 ${fmt(pr)}ml는 산성 용액과, 지방 ${fmt(fat)}ml는 리포본드제(지방의 1/8)와 뭉쳐 불용성 찌꺼기가 됩니다.`,why:'둘 다 상온에서 몇 초면 반응합니다. 반응이 끝난 뒤 데우세요.',s:clone(s)});
+    const sec=extractCoffee(s);
+    steps.push({t:'가열판 74°C에서 추출',a:`약 ${sec}초`,d:'50°C를 넘으면 1초마다 머시가 카페인으로 바뀝니다.',why:'알코올이 78.4°C에서 끓으니 74°C에 맞추세요. 99°C에서 5°C씩 다섯 번 내리면 됩니다.',s:clone(s)});
+    if(o.cratio<0.75) warn.push(`알코올이 머시의 ${o.cratio}배라 추출 수율이 떨어집니다. 0.75배 이상이면 최대입니다.`);
+    const kd=kotton(s);
+    steps.push({t:'코튼 천으로 거르기',a:`내구도 ${kd}`,d:'식물성 찌꺼기와 불용성 찌꺼기가 빠집니다.',use:kd>1000?`코튼 천이 ${Math.ceil(kd/1000)}개 필요합니다.`:'',s:clone(s)});
+    let fd=waterFilter(s); if(o.twice) fd+=waterFilter(s);
+    steps.push({t:`정수 필터로 거르기${o.twice?' (두 번)':''}`,a:`내구도 ${fd}`,d:'물리적 오염물이 빠집니다.',use:fd>400?`정수 필터가 ${Math.ceil(fd/400)}개 필요합니다.`:'',s:clone(s)});
+    const w=wet(s), nt=evaporate(s);
+    steps.push({t:'증발기에 두기',a:`${nt}밤`,d:`알코올과 물 ${fmt(w)}ml를 날립니다.`,use:`용매 회수 모듈이 있으면 순수 알코올 약 ${fmt(need/2)}ml를 돌려받습니다.`,s:clone(s)});
+  } else if(r==='phanta'){
+    const b=num('mB'); if(b<=0) return {empty:'N-메틸올 베이스 병 수를 넣어 주세요.'};
+    s=blank(); s.meth=125*b*(1-o.imp); s.stab=125*b*(1-o.imp); IMP4.forEach(k=>s[k]+=250*b*o.imp/4);
+    steps.push({t:`N-메틸올 베이스 ${b}병 붓기`,a:`${250*b}ml`,d:'메틸올과 안정제가 반씩 들어 있어 이대로는 반응하지 않습니다.',s:clone(s)});
+    // 안정제를 모두 없애는 가장 적은 산성 용액 양
+    let lo=0, hi=200*b;
+    for(let i=0;i<40;i++){const mid=(lo+hi)/2,t=clone(s); pourBottle(t,'acid',mid,o.imp); stabSediment(t); if(t.stab>0.01) lo=mid; else hi=mid}
+    const ap=Math.ceil(hi*10)/10; pourBottle(s,'acid',ap,o.imp); const sec1=stabSediment(s);
+    steps.push({t:'산성 용액 넣기',a:`${fmt(ap)}ml`,d:`안정제가 불용성 찌꺼기로 바뀝니다. 산은 1초마다 5%씩만 줄어서 적은 양으로 안정제 ${fmt(125*b*(1-o.imp))}ml를 모두 없앱니다.`,why:`상온에서 약 ${sec1}초 걸립니다. 남은 산은 그대로 불순물이 되니 이 양을 넘기지 마세요.`,s:clone(s)});
+    const meth=s.meth, rp=meth*0.75/(1-o.imp); pourBottle(s,'red',rp,o.imp);
+    steps.push({t:'환원제 넣기',a:`${fmt(rp)}ml`,d:`메틸올 ${fmt(meth)}ml의 0.75배를 넣습니다. 반응할 때 메틸올 1ml마다 환원제 0.75ml가 쓰입니다.`,why:`환원제 한 병은 250ml입니다. 남은 환원제는 걸러지지 않으니 더 넣지 마세요.`,s:clone(s)});
+    if(o.hm===0){
+      warn.push('가열판에 화학 모듈이 없으면 99°C까지만 올라가 판타가 만들어지지 않습니다. 모듈을 1개 이상 꽂아야 합니다.');
+      return {steps,warn,prod,s,fail:'가열판 화학 모듈이 필요합니다'};
+    }
+    s.microbe=0; const sec=methylol(s,0.15);
+    steps.push({t:'가열판 124°C에서 반응',a:`약 ${sec}초`,d:'반응한 메틸올의 10%가 판타가 됩니다. 100°C를 넘으며 미생물도 모두 사라집니다.',why:'120~129°C에서 반응이 가장 빠르고(초당 15%), 110~119°C는 초당 2.5%입니다. 130°C부터 판타가 분해되니 99°C에서 5°C씩 올려 124°C에 맞추세요.',s:clone(s)});
+    const kd=kotton(s);
+    steps.push({t:'코튼 천으로 거르기',a:`내구도 ${kd}`,d:'안정제가 바뀐 불용성 찌꺼기를 먼저 걸러 냅니다.',use:kd>1000?`코튼 천 하나의 내구도가 1000이라 ${Math.ceil(kd/1000)}개가 필요합니다.`:'',s:clone(s)});
+    const fd=waterFilter(s);
+    steps.push({t:'정수 필터로 거르기',a:`내구도 ${fd}`,d:'물리적 오염물이 빠집니다. 물이나 알코올이 없어 증발기는 필요 없습니다.',s:clone(s)});
+    warn.push('판타 순도는 시약 병에 섞인 화학 오염물과 중금속이 정합니다. 분광기로 불순물이 적은 병을 골라 쓰면 순도가 크게 오릅니다.');
+  }
+  return {steps,warn,prod,s};
+}
+
+/* ===== 화면 ===== */
+const $=id=>document.getElementById(id);
+const val=n=>document.querySelector(`input[name="${n}"]:checked`)?.value;
+const num=id=>Math.max(0,parseFloat($(id).value)||0);
+const fmt=(n,d)=>{if(d===undefined) d=n>=100?0:n>=10?1:2; return (+n).toLocaleString('ko-KR',{maximumFractionDigits:d})};
+function nameOf(k){return k==='act'?PROD[val('r')].act:L[k][0]}
+function bar(s){
+  const T=total(s); if(T<=0) return '';
+  return '<div class="bar" aria-hidden="true">'+KEYS.filter(k=>s[k]>T*0.001).map(k=>`<span style="width:${s[k]/T*100}%;background:var(${L[k][1]})"></span>`).join('')+'</div>';
+}
+function comp(s){
+  const T=total(s);
+  return KEYS.filter(k=>s[k]>=0.005).sort((a,b)=>s[b]-s[a]).map(k=>`${nameOf(k)} ${fmt(s[k])}`).join(' · ');
+}
+function stepHTML(st,i){
+  const T=total(st.s), p=T>0?st.s.act/T*100:0;
+  return `<li class="${i===0?'start':''}"><div class="step">
+    <div class="step-t"><b>${st.t}${st.a?` <span class="amt">${st.a}</span>`:''}</b><span class="pill" style="--c:var(--l-act)"><i></i>${nameOf('act')} ${p.toFixed(2)}%</span></div>
+    ${st.d?`<p>${st.d}</p>`:''}${st.why?`<span class="why">${st.why}</span>`:''}
+    ${bar(st.s)}<span class="comp">${fmt(T)}ml · ${comp(st.s)}</span>
+    ${st.use?`<span class="use">${st.use}</span>`:''}
+  </div></li>`;
+}
+function render(){
+  const r=val('r');
+  const vol=r!=='caff'&&r!=='phanta'&&val('inp')==='vol';
+  document.querySelectorAll('[data-r]').forEach(el=>el.hidden=!el.dataset.r.split(' ').includes(r)||(el.dataset.inp&&el.dataset.inp!==(vol?'vol':'cap')));
+  if(vol) $('bmField').hidden=true;
+  $('impV').textContent=$('imp').value+'%';
+  const res=calc(), out=$('out');
+  if(res.empty){out.innerHTML=`<div class="res-head fail"><span class="k">입력 확인</span><b class="t">${res.empty}</b></div>`;return}
+  const {steps,warn,prod,s}=res; let head='', fin='';
+  if(res.fail){
+    head=`<div class="res-head fail"><span class="k">만들 수 없음</span><b class="t">${res.fail}</b><p>${warn.join(' ')}</p></div>`;
+  } else {
+    const fo=finishOut(s,prod,+val('fm'));
+    fin=`<li><div class="step"><div class="step-t"><b>케미 피니셔로 포장 <span class="amt">${fo.n}${prod.unit}</span></b><span class="pill" style="--c:var(${fo.g.c})"><i></i>${fo.vp.toFixed(2)}% ${fo.g.n}</span></div>
+      <p>설정에서 ${prod.n}을 고르고 출력 버튼을 누릅니다. 한 ${prod.unit}에 ${prod.vol}ml가 들어가고, 그중 ${FINISH_LOSS[+val('fm')]}%가 물리적 오염물로 바뀝니다.</p>
+      ${fo.left>0.005?`<span class="use">${fmt(fo.left)}ml가 남습니다. 다음 작업 용기에 합치면 됩니다.</span>`:''}</div></li>`;
+    head=fo.n>0?`<div class="res-head"><span class="k">완성</span><b class="t">${prod.n} ${fo.n}${prod.unit} · ${fo.vp.toFixed(2)}% ${fo.g.n}</b>
+      <p>${fo.g.en} 등급이라 기본가 ${prod.price}c가 ${fo.each}c가 됩니다.</p>
+      <div class="big-res"><div><span>예상 합계</span><b>${fmt(Math.round(fo.each*fo.n),0)}c</b></div><div><span>포장 전 순도</span><b>${fo.inPur.toFixed(2)}%</b></div><div><span>유효 성분</span><b>${fmt(s.act)}ml</b></div></div>
+      ${warn.length?`<div class="warnbox">${warn.join('<br>')}</div>`:''}</div>`
+      :`<div class="res-head fail"><span class="k">양이 모자람</span><b class="t">${prod.n} 한 ${prod.unit}에 ${prod.vol}ml가 필요합니다</b><p>지금은 ${fmt(total(s))}ml라 포장할 수 없습니다. 재료를 늘려 주세요.</p></div>`;
+  }
+  const used=KEYS.filter(k=>steps.some(st=>st.s[k]>=0.005));
+  out.innerHTML=head+`<ol class="flow">${steps.map(stepHTML).join('')}${fin}</ol>`+
+    `<div class="legend">${used.map(k=>`<span style="--c:var(${L[k][1]})"><i></i>${nameOf(k)}</span>`).join('')}</div>`;
+}
+function seg(id,name,labels,def){$(id).innerHTML=labels.map((t,i)=>`<label><input type="radio" name="${name}" value="${i}"${i===def?' checked':''}><span>${t}</span></label>`).join('')}
+seg('bmSeg','bm',['0개 (−35%)','1개 (−20%)','2개 (−10%)','3개 (−5%)','4개 (0%)'],0);
+seg('fmSeg','fm',['0개 (12%)','1개 (6%)','2개 (3%)','3개 (1%)','4개 (0%)'],0);
+$('f').addEventListener('input',render); $('f').addEventListener('change',render);
+render();
+
+/* 등급표 */
+$('gradeRows').innerHTML=GRADES.map((g,i)=>{
+  const range=i===0?'99% 이상':i===GRADES.length-1?'30% 미만':`${g.min}~${GRADES[i-1].min}%`;
+  const pr=['dream','night','caff','phanta','nomore'].map(k=>`<td class="num">${fmt(Math.round(PROD[k].price*(1+g.m)*10)/10,1)}c</td>`).join('');
+  return `<tr><td><i class="sw" style="--c:var(${g.c})"></i><b>${g.n}</b><span class="en">${g.en}</span></td><td class="num">${range}</td><td class="num">${g.m>0?'+':''}${Math.round(g.m*100)}%</td>${pr}</tr>`;
+}).join('');
+/* 카르텔 */
+$('cartelRows').innerHTML=Array.from({length:8},(_,w)=>{const c=10+5*w,p=Math.min(70,40+5*w);return `<tr><td>${w+1}주차</td><td class="num">${c}병</td><td class="num">${p}%</td><td class="num">${c}병 · ${p-5}% 초과</td></tr>`}).join('');
+</script>
+</body>
+</html>
